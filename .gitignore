@@ -1,0 +1,6 @@
+firefoxd/
+probe_out/
+__pycache__/
+*.pyc
+dump_*.txt
+tree.txt

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>AgentSys Studio</title>
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<header>
+  <strong>AgentSys Studio</strong>
+  <span>Проект:</span>
+  <input id="projectId" value="demo" onchange="refreshAll()">
+  <button onclick="refreshAll()">Обновить</button>
+  <button onclick="spawnPrompt()">+ Роль в threads.csv</button>
+</header>
+<div class="workspace">
+  <div class="pane">
+    <div class="pane-title"><span>Песочница</span><button onclick="newFile()">+ Файл</button></div>
+    <div id="fileTree" class="scroll half"></div>
+    <div class="pane-title"><span>Треды (threads.csv)</span></div>
+    <div id="threadsList" class="scroll"></div>
+  </div>
+  <div class="pane">
+    <div class="pane-title"><span id="curFileName">Файл не выбран</span><button class="primary" onclick="saveFile()">Сохранить</button></div>
+    <textarea id="editor" placeholder="Выберите файл слева..."></textarea>
+  </div>
+  <div class="pane">
+    <div class="pane-title"><span>Диалог спорящих ботов</span><span id="statusBadge">idle</span></div>
+    <div id="chatBox" class="scroll"></div>
+    <div class="chat-input">
+      <input id="goalInput" placeholder="Задача для Оркестратора...">
+      <button class="primary" onclick="startGoal()">Запуск</button>
+    </div>
+  </div>
+</div>
+<script src="/assets/app.js"></script>
+</body>
+</html>
