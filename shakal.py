@@ -273,6 +273,10 @@ def run_resurrect_mode(args: list[str]) -> int:
         clean_args.append(args[i])
         i += 1
     pos = [a for a in clean_args if not a.startswith("-")]
+    if len(pos) > 1 and pos[0].startswith("http"):
+        joined_url = "&".join(pos)
+        clean_args = [joined_url] + [a for a in clean_args if a.startswith("-")]
+        pos = [joined_url]
     target = pos[0] if pos else ""
     t_start = time.time()
     shield_proc = _start_shield_bg(port)

@@ -1541,15 +1541,20 @@ def cli_main() -> int:
             link_arg = str(tmp_link)
         else:
             link_arg = src
+        t_probe_start = time.time() - 1.0
         sys.argv = ['probe_thread.py', link_arg, '--allow-heavy', '--max-tree-mb', '4000', '--min-free-mb', '50', '--max-ramp-mb', '1500', '--wait', '20', '--scroll', '10', '--timeout', '120', '--profile', profile]
         rc = probe_main()
         if tmp_link and tmp_link.exists():
             tmp_link.unlink()
         if rc != 0:
             return rc
-        txts = sorted(probe_out.glob('text_*.txt'), key=lambda p: p.stat().st_mtime, reverse=True)
+        txts = sorted(
+            [p for p in probe_out.glob('text_*.txt') if p.stat().st_mtime >= t_probe_start],
+            key=lambda p: p.stat().st_mtime,
+            reverse=True,
+        )
         if not txts:
-            print('[err] Дамп text_*.txt не найден', file=sys.stderr)
+            print('[err] Новый дамп text_*.txt не создан при текущем запуске (отмена, чтобы не подхватить старый тред)', file=sys.stderr)
             return 1
         txt_path = txts[0]
     tag = txt_path.stem.removeprefix('text_')
@@ -1590,8 +1595,6 @@ def cli_main() -> int:
                 break
             except Exception:
                 pass
-        if url.startswith('http'):
-            subprocess.Popen(['firefox', url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     return rc
 if __name__ == '__main__':
     if len(sys.argv) > 1 and sys.argv[1] == '--shield':
