@@ -1,3 +1,12 @@
+---
+license: mit
+tags:
+  - cli
+  - context-compression
+  - llm-tools
+  - memory-management
+---
+
 <p align="center">
   <img src="logo.jpg" alt="Shakal — AI Mode Tools" width="320">
 </p>
@@ -39,15 +48,18 @@ shakal -login
 # 1. Compress a folder of raw chat logs (*.md / *.txt) into a single clean digest
 shakal ../chat_stories --budget-kb 150
 
-# 2. Archive & compress a multi-thread project list (one URL per line in project.txt)
-shakal -resurrect --save project.txt
+# 2. Archive & compress a multi-thread project list (one URL per line) within a target KB budget
+shakal -resurrect --save project.txt --budget-kb 150
 
-# 3. Carry over a single heavy thread (from URL, file, or clipboard) into a fresh session
-shakal -resurrect
+# 3. Carry over a single heavy thread (from URL, file, or clipboard) into a fresh session,
+#    copy the new thread URL to clipboard, and open it via xdg-open (or browser fallback)
+shakal -resurrect [--port 8899]
 
 # 4. Run the long-context capacity spectrometer (binary search for transport & cognitive horizon)
 shakal -measure --min-kb 32 --max-kb 512 --step-kb 32
 ```
+
+> **Automatic Proxy & Browser Handover:** `shakal -resurrect` automatically starts a local `ShieldProxy` instance on `127.0.0.1:8899` (customizable via `--port`) to cap oversized JSON payloads and prevent browser OOM crashes, then hands off the resurrected URL via `xclip`/`xsel`/`wl-copy` and `xdg-open`.
 
 ## Architecture & References
 
@@ -55,4 +67,4 @@ shakal -measure --min-kb 32 --max-kb 512 --step-kb 32
 2. **Cascade 2 — Failure-Driven Pruning:** Collapses multi-line `Traceback` dumps and progress bars, keeping root causes and working commands (*ACON*, DOI: `10.48550/arXiv.2510.00615`).
 3. **Cascade 3 — C++ Fuzzy Deduplication (`RapidFuzz`):** Merges repeated code snippets and duplicated pastes across episodes (*LongCodeZip*, DOI: `10.48550/arXiv.2510.00446`).
 4. **Cascade 4 — Episodic Packing (`TF-IDF` + `numpy`):** Ranks blocks by information density and session recency (*Recursive Dialogue Memory*, DOI: `10.48550/arXiv.2308.15022`) within budget to avoid *Lost in the Middle* (`10.1162/tacl_a_00638`).
-5. **OOM Guard (`resurrection.py`) & Spectrometer (`measurement.py`):** Local TLS MITM proxy (`ShieldProxy`) and `/proc/<pid>/smaps_rollup` PSS watchdog (`MemoryGuard`), paired with horizon calibration (*RULER*, `10.48550/arXiv.2404.06654`; *NoLiMa*, `10.48550/arXiv.2502.05167`).
+5. **OOM Guard (`resurrection.py`) & Spectrometer (`measurement.py`):** Auto-managed local TLS MITM proxy (`ShieldProxy`) and `/proc/<pid>/smaps_rollup` PSS watchdog (`MemoryGuard`), paired with horizon calibration (*RULER*, `10.48550/arXiv.2404.06654`; *NoLiMa*, `10.48550/arXiv.2502.05167`).
