@@ -194,43 +194,48 @@ def ensure_login_profile(profile: Path | None = None, port: int = 8899) -> Path:
     print(f"[SHAKAL-LOGIN] Сессия сохранена: {prof}")
     return prof
 
-def _start_shield_bg(port: int = 8899):
-    import socket, time
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-        if s.connect_ex(("127.0.0.1", port)) == 0:
-            return None
-    res_script = PKG_DIR / "resurrection.py"
-    probe_out = PKG_DIR / "probe_out"
-    probe_out.mkdir(parents=True, exist_ok=True)
-    proc = subprocess.Popen(
-        [sys.executable, str(res_script), "--shield", "--port", str(port), "--max-text-bytes", "2000000", "--ca-dir", str(probe_out / "shield_ca"), "--log", str(probe_out / "shield.jsonl")],
-        cwd=str(PKG_DIR.parent), stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT,
-    )
-    for _ in range(40):
-        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-            if s.connect_ex(("127.0.0.1", port)) == 0:
-                break
-        time.sleep(0.1)
-    return proc
+def _open_url_browser(url: str) -> bool:
+    import time
+    if not url or not url.startswith("http"):
+        return False
+    candidates = ["xdg-open", "firefox-esr", "firefox", "chromium", "google-chrome"]
+    for bin_name in candidates:
+        bin_path = shutil.which(bin_name)
+        if not bin_path:
+            continue
+        try:
+            proc = subprocess.Popen(
+                [bin_path, url],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                start_new_session=True,
+            )
+            time.sleep(0.4)
+            rc = proc.poll()
+            if rc is None or rc == 0:
+                print(f"[browser] Открываю в {bin_name}...")
+                return True
+        except Exception:
+            continue
+    return False
 
-def _start_shield_bg(port: int = 8899):
-    import socket, time
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-        if s.connect_ex(("127.0.0.1", port)) == 0:
-            return None
-    res_script = PKG_DIR / "resurrection.py"
-    probe_out = PKG_DIR / "probe_out"
-    probe_out.mkdir(parents=True, exist_ok=True)
-    proc = subprocess.Popen(
-        [sys.executable, str(res_script), "--shield", "--port", str(port), "--max-text-bytes", "2000000", "--ca-dir", str(probe_out / "shield_ca"), "--log", str(probe_out / "shield.jsonl")],
-        cwd=str(PKG_DIR.parent), stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT,
-    )
-    for _ in range(40):
-        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-            if s.connect_ex(("127.0.0.1", port)) == 0:
-                break
-        time.sleep(0.1)
-    return proc
+def _latest_resurrected_url(since_ts: float) -> str:
+    links_dir = PKG_DIR.parent / "links"
+    if links_dir.is_dir():
+        files = sorted(links_dir.glob("resurrected_*.txt"), key=lambda p: p.stat().st_mtime, reverse=True)
+        for f in files:
+            if f.stat().st_mtime >= since_ts - 2.0:
+                u = f.read_text(encoding="utf-8", errors="ignore").strip()
+                if u.startswith("http"):
+                    return u
+    for cmd in (["xclip", "-o", "-selection", "clipboard"], ["xsel", "-ob"], ["wl-paste"]):
+        try:
+            u = subprocess.check_output(cmd, stderr=subprocess.DEVNULL, timeout=2).decode("utf-8", errors="ignore").strip()
+            if u.startswith("http") and "mstk=" in u:
+                return u
+        except Exception:
+            pass
+    return ""
 
 def _start_shield_bg(port: int = 8899):
     import socket, time
@@ -252,6 +257,7 @@ def _start_shield_bg(port: int = 8899):
     return proc
 
 def run_resurrect_mode(args: list[str]) -> int:
+    import time
     res_script = PKG_DIR / "resurrection.py"
     save_only = any(a in ("-save", "--save") for a in args)
     budget_kb, port, clean_args, i = 150, 8899, [], 0
@@ -268,6 +274,7 @@ def run_resurrect_mode(args: list[str]) -> int:
         i += 1
     pos = [a for a in clean_args if not a.startswith("-")]
     target = pos[0] if pos else ""
+    t_start = time.time()
     shield_proc = _start_shield_bg(port)
     try:
         if target and Path(target).is_file() and not Path(target).name.startswith("text_"):
@@ -296,8 +303,14 @@ def run_resurrect_mode(args: list[str]) -> int:
                         except Exception:
                             pass
                     return 0
-                return subprocess.run([sys.executable, str(res_script), str(out_digest)], env={**os.environ, "RESURRECT_CWD": str(work_dir)}, check=False).returncode
-        return subprocess.run([sys.executable, str(res_script), *clean_args], env={**os.environ, "RESURRECT_CWD": str(Path.cwd())}, check=False).returncode
+                rc = subprocess.run([sys.executable, str(res_script), str(out_digest)], env={**os.environ, "RESURRECT_CWD": str(work_dir)}, check=False).returncode
+                if rc == 0:
+                    _open_url_browser(_latest_resurrected_url(t_start))
+                return rc
+        rc = subprocess.run([sys.executable, str(res_script), *clean_args], env={**os.environ, "RESURRECT_CWD": str(Path.cwd())}, check=False).returncode
+        if rc == 0 and not save_only:
+            _open_url_browser(_latest_resurrected_url(t_start))
+        return rc
     finally:
         if shield_proc is not None:
             shield_proc.terminate()
