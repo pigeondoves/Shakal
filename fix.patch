@@ -1,0 +1,12 @@
+--- resurrection.py
++++ resurrection.py
+@@ -285,8 +285,9 @@
+     if re.search('\\.(py|npz|wav|sh)\\b|/usr/bin/|python3\\s', q):
+         reasons.append('в тексте запроса код/команды')
+     return reasons
+-ROOT = Path(__file__).resolve().parent.parent
++ROOT = Path(__file__).resolve().parent
+ DEFAULT_LINK = ROOT / 'links' / 'default.txt'
+ SCRIPTS = ROOT / 'scripts'
+ PROBE_OUT = ROOT / 'probe_out'
++CA_DIR = PROBE_OUT / 'shield_ca'
