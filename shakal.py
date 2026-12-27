@@ -232,6 +232,25 @@ def _start_shield_bg(port: int = 8899):
         time.sleep(0.1)
     return proc
 
+def _start_shield_bg(port: int = 8899):
+    import socket, time
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        if s.connect_ex(("127.0.0.1", port)) == 0:
+            return None
+    res_script = PKG_DIR / "resurrection.py"
+    probe_out = PKG_DIR / "probe_out"
+    probe_out.mkdir(parents=True, exist_ok=True)
+    proc = subprocess.Popen(
+        [sys.executable, str(res_script), "--shield", "--port", str(port), "--max-text-bytes", "2000000", "--ca-dir", str(probe_out / "shield_ca"), "--log", str(probe_out / "shield.jsonl")],
+        cwd=str(PKG_DIR.parent), stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT,
+    )
+    for _ in range(40):
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            if s.connect_ex(("127.0.0.1", port)) == 0:
+                break
+        time.sleep(0.1)
+    return proc
+
 def run_resurrect_mode(args: list[str]) -> int:
     res_script = PKG_DIR / "resurrection.py"
     save_only = any(a in ("-save", "--save") for a in args)
