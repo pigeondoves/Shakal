@@ -8,15 +8,11 @@
 
 # Shakal — AI Mode Tools
 
-A lightweight, zero-GPU CLI toolkit (**< 60 MB RAM**) for managing long-running **Google AI Mode (`udm=50`)** sessions on modest hardware: memory-guarded thread archiving, 4-cascade scientific dialogue compression, and long-context capacity spectrometry.
+Zero-GPU CLI toolkit (**< 60 MB RAM**) for long-running **Google AI Mode (`udm=50`)** sessions on modest hardware: memory-guarded thread archiving, 4-cascade dialogue compression, and long-context capacity spectrometry.
 
-## Why `Shakality`?
+**Principle:** *Lossy on browser fluff, lossless on the "polymers".* Instead of loading a multi-gigabyte neural model just to clean text, `shakal` strips HTML/JS chrome, dead-end tracebacks, and repeated listings while keeping **100% of CLI commands, file paths, commit hashes, and DOIs** intact.
 
-In Russian internet folklore, *"jackaling"* (`шакалить` — the local cousin of *"Needs More JPEG"*) means compressing an image into blocky artifacts. **Shakal** flips the meme into a deterministic engineering principle: **lossy on browser fluff, lossless on the "polymers"**.
-
-Instead of loading a multi-gigabyte neural compressor into RAM just to clean text, `shakal` strips away HTML/JS page chrome, dead-end tracebacks, and repeated listings while keeping **100% of CLI commands, file paths, commit hashes, and DOIs** intact—preventing browser OOMs, AJAX stream timeouts, and *Lost in the Middle* degradation.
-
-### Benchmark Metrics (`Shakality` Scale)
+## Benchmark Metrics (`Shakality` Scale)
 
 Measured across 8 multi-turn development sessions (`chat_stories/`, **5.86 MB** of raw logs with embedded DOM and code blocks):
 
@@ -37,7 +33,7 @@ pip install -e .
 ## CLI Usage
 
 ```bash
-# 0. Initialize local browser profile & proxy CA certificate (auto-runs on first use)
+# 0. Optional: open a visible browser window to initialize or refresh ~/.camoufox_profile
 shakal -login
 
 # 1. Compress a folder of raw chat logs (*.md / *.txt) into a single clean digest

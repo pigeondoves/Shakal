@@ -152,43 +152,46 @@ def compress_directory(src_dir: Path, out_path: Path, budget_kb: int = 150, dedu
     print(f"[DONE] Итоговый файл: {out_path} ({out_path.stat().st_size / 1024:.1f} KB)")
     return out_path
 
-def ensure_login_profile(profile: Path | None = None, port: int = 8899, force_open: bool = False) -> Path:
+def ensure_login_profile(profile: Path | None = None, port: int = 8899) -> Path:
     from urllib.parse import urlunsplit
     from camoufox.sync_api import Camoufox
     import resurrection as res_mod
 
-    prof = (profile or res_mod.DEFAULT_PROFILE).expanduser().resolve()
-    has_session = (prof / "cookies.sqlite").is_file() and (prof / "user.js").is_file()
-    if has_session and not force_open:
-        return prof
-
-    print(f"=== [SHAKAL-LOGIN] Инициализация профиля Google AI Mode: {prof} ===")
-    res_mod.PROBE_OUT.mkdir(parents=True, exist_ok=True)
+    prof = (profile or (Path.home() / ".camoufox_profile")).expanduser().resolve()
+    prof.mkdir(parents=True, exist_ok=True)
     res_mod.clean_locks(prof)
-    ca = res_mod.CertAuthority(res_mod.PROBE_OUT / "shield_ca")
-    res_mod.install_profile(prof, ca.cert_path, port)
+
+    user_js = prof / "user.js"
+    backup_js = user_js.read_text(encoding="utf-8", errors="ignore") if user_js.is_file() else None
 
     prefs = res_mod.firefox_proxy_prefs(port)
     prefs["network.proxy.type"] = 0
     login_url = urlunsplit(("https", "www." + "google" + ".com", "/search", "udm=50", ""))
 
-    print("[SHAKAL-LOGIN] Открываю окно браузера. Войдите в аккаунт Google и закройте окно для продолжения...")
-    with Camoufox(
-        headless=False,
-        persistent_context=True,
-        user_data_dir=str(prof),
-        block_images=False,
-        ignore_https_errors=True,
-        i_know_what_im_doing=True,
-        firefox_user_prefs=prefs,
-    ) as ctx:
-        pg = ctx.pages[0] if getattr(ctx, "pages", None) else ctx.new_page()
-        pg.goto(login_url, wait_until="domcontentloaded", timeout=45000)
-        try:
-            pg.wait_for_event("close", timeout=0)
-        except Exception:
-            pass
-    print(f"[SHAKAL-LOGIN] Профиль сохранён: {prof}")
+    print(f"=== [SHAKAL-LOGIN] Открываю окно браузера для профиля: {prof} ===")
+    print("[SHAKAL-LOGIN] Войдите в аккаунт и закройте окно браузера для продолжения...")
+    try:
+        with Camoufox(
+            headless=False,
+            persistent_context=True,
+            user_data_dir=str(prof),
+            block_images=False,
+            ignore_https_errors=True,
+            i_know_what_im_doing=True,
+            firefox_user_prefs=prefs,
+        ) as ctx:
+            pg = ctx.pages[0] if getattr(ctx, "pages", None) else ctx.new_page()
+            pg.goto(login_url, wait_until="domcontentloaded", timeout=45000)
+            try:
+                pg.wait_for_event("close", timeout=0)
+            except Exception:
+                pass
+    finally:
+        if backup_js is not None:
+            user_js.write_text(backup_js, encoding="utf-8")
+        elif user_js.exists():
+            user_js.unlink()
+    print(f"[SHAKAL-LOGIN] Сессия сохранена: {prof}")
     return prof
 
 def run_resurrect_mode(args: list[str]) -> int:
@@ -250,13 +253,11 @@ def main() -> int:
         print_help()
         return 0
     if raw_argv[0] in ("-login", "--login"):
-        ensure_login_profile(force_open=True)
+        ensure_login_profile()
         return 0
     if raw_argv[0] in ("-resurrect", "--resurrect"):
-        ensure_login_profile(force_open=False)
         return run_resurrect_mode(raw_argv[1:])
     if raw_argv[0] in ("-measure", "--measure"):
-        ensure_login_profile(force_open=False)
         return subprocess.run([sys.executable, str(PKG_DIR / "measurement.py"), "--bench", *raw_argv[1:]], check=False).returncode
     ap = argparse.ArgumentParser(add_help=False)
     ap.add_argument("input_dir", type=Path, nargs="?", default=Path("."))
