@@ -152,6 +152,45 @@ def compress_directory(src_dir: Path, out_path: Path, budget_kb: int = 150, dedu
     print(f"[DONE] Итоговый файл: {out_path} ({out_path.stat().st_size / 1024:.1f} KB)")
     return out_path
 
+def ensure_login_profile(profile: Path | None = None, port: int = 8899, force_open: bool = False) -> Path:
+    from urllib.parse import urlunsplit
+    from camoufox.sync_api import Camoufox
+    import resurrection as res_mod
+
+    prof = (profile or res_mod.DEFAULT_PROFILE).expanduser().resolve()
+    has_session = (prof / "cookies.sqlite").is_file() and (prof / "user.js").is_file()
+    if has_session and not force_open:
+        return prof
+
+    print(f"=== [SHAKAL-LOGIN] Инициализация профиля Google AI Mode: {prof} ===")
+    res_mod.PROBE_OUT.mkdir(parents=True, exist_ok=True)
+    res_mod.clean_locks(prof)
+    ca = res_mod.CertAuthority(res_mod.PROBE_OUT / "shield_ca")
+    res_mod.install_profile(prof, ca.cert_path, port)
+
+    prefs = res_mod.firefox_proxy_prefs(port)
+    prefs["network.proxy.type"] = 0
+    login_url = urlunsplit(("https", "www." + "google" + ".com", "/search", "udm=50", ""))
+
+    print("[SHAKAL-LOGIN] Открываю окно браузера. Войдите в аккаунт Google и закройте окно для продолжения...")
+    with Camoufox(
+        headless=False,
+        persistent_context=True,
+        user_data_dir=str(prof),
+        block_images=False,
+        ignore_https_errors=True,
+        i_know_what_im_doing=True,
+        firefox_user_prefs=prefs,
+    ) as ctx:
+        pg = ctx.pages[0] if getattr(ctx, "pages", None) else ctx.new_page()
+        pg.goto(login_url, wait_until="domcontentloaded", timeout=45000)
+        try:
+            pg.wait_for_event("close", timeout=0)
+        except Exception:
+            pass
+    print(f"[SHAKAL-LOGIN] Профиль сохранён: {prof}")
+    return prof
+
 def run_resurrect_mode(args: list[str]) -> int:
     res_script = PKG_DIR / "resurrection.py"
     save_only = any(a in ("-save", "--save") for a in args)
@@ -199,6 +238,7 @@ def print_help() -> None:
         "Shakal — AI Mode Tools (Thread Resurrection, Context Compression & Capacity Spectrometer)\n\n"
         "Использование:\n"
         "  shakal <папка> [-o out.md] [--budget-kb 150]   Сжать все .md/.txt в единый дайджест\n"
+        "  shakal -login                                   Открыть окно браузера для входа в аккаунт Google\n"
         "  shakal -resurrect [url | project.txt] [--save]  Воскресить тред или скачать и сжать список ссылок\n"
         "  shakal -measure [--min-kb 32 --max-kb 512]      Замерить пороги контекста (RULER + NoLiMa)\n"
         "  shakal -help                                    Показать эту справку"
@@ -209,9 +249,14 @@ def main() -> int:
     if not raw_argv or any(a in ("-h", "--help", "-help") for a in raw_argv):
         print_help()
         return 0
+    if raw_argv[0] in ("-login", "--login"):
+        ensure_login_profile(force_open=True)
+        return 0
     if raw_argv[0] in ("-resurrect", "--resurrect"):
+        ensure_login_profile(force_open=False)
         return run_resurrect_mode(raw_argv[1:])
     if raw_argv[0] in ("-measure", "--measure"):
+        ensure_login_profile(force_open=False)
         return subprocess.run([sys.executable, str(PKG_DIR / "measurement.py"), "--bench", *raw_argv[1:]], check=False).returncode
     ap = argparse.ArgumentParser(add_help=False)
     ap.add_argument("input_dir", type=Path, nargs="?", default=Path("."))

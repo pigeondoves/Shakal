@@ -21,6 +21,9 @@ pip install -e .
 ## CLI Usage
 
 ```bash
+# 0. First-time setup: sign in to Google in a visible browser window (auto-triggered if profile is missing)
+shakal -login
+
 # 1. Compress a folder of raw chat logs (*.md / *.txt) into a single clean digest
 shakal ../chat_stories --budget-kb 150
 
