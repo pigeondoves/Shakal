@@ -194,47 +194,79 @@ def ensure_login_profile(profile: Path | None = None, port: int = 8899) -> Path:
     print(f"[SHAKAL-LOGIN] Сессия сохранена: {prof}")
     return prof
 
+def _start_shield_bg(port: int = 8899):
+    import socket, time
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        if s.connect_ex(("127.0.0.1", port)) == 0:
+            return None
+    res_script = PKG_DIR / "resurrection.py"
+    probe_out = PKG_DIR / "probe_out"
+    probe_out.mkdir(parents=True, exist_ok=True)
+    proc = subprocess.Popen(
+        [sys.executable, str(res_script), "--shield", "--port", str(port), "--max-text-bytes", "2000000", "--ca-dir", str(probe_out / "shield_ca"), "--log", str(probe_out / "shield.jsonl")],
+        cwd=str(PKG_DIR.parent), stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT,
+    )
+    for _ in range(40):
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            if s.connect_ex(("127.0.0.1", port)) == 0:
+                break
+        time.sleep(0.1)
+    return proc
+
 def run_resurrect_mode(args: list[str]) -> int:
     res_script = PKG_DIR / "resurrection.py"
     save_only = any(a in ("-save", "--save") for a in args)
-    budget_kb, clean_args, i = 150, [], 0
+    budget_kb, port, clean_args, i = 150, 8899, [], 0
     while i < len(args):
         if args[i] == "--budget-kb" and i + 1 < len(args):
             budget_kb = int(args[i + 1])
+            i += 2
+            continue
+        if args[i] == "--port" and i + 1 < len(args):
+            port = int(args[i + 1])
             i += 2
             continue
         clean_args.append(args[i])
         i += 1
     pos = [a for a in clean_args if not a.startswith("-")]
     target = pos[0] if pos else ""
-    if target and Path(target).is_file() and not Path(target).name.startswith("text_"):
-        urls = [
-            l.strip() for l in Path(target).read_text(encoding="utf-8", errors="ignore").splitlines()
-            if l.strip().startswith("http")
-        ]
-        if urls:
-            work_dir = Path.cwd()
-            raw_dir = work_dir / ".shakal_raw"
-            shutil.rmtree(raw_dir, ignore_errors=True)
-            raw_dir.mkdir(parents=True, exist_ok=True)
-            print(f"=== [SHAKAL-BATCH] Скачивание ссылок из {target}: {len(urls)} шт. ===")
-            env = {**os.environ, "RESURRECT_CWD": str(raw_dir)}
-            for idx, u in enumerate(urls, 1):
-                print(f"[{idx}/{len(urls)}] Скачивание треда...")
-                subprocess.run([sys.executable, str(res_script), u, "--save"], env=env, check=False)
-            out_digest = work_dir / "shakal_digest.md"
-            compress_directory(raw_dir, out_digest, budget_kb=budget_kb)
-            shutil.rmtree(raw_dir, ignore_errors=True)
-            if save_only:
-                for cmd in (["xclip", "-selection", "clipboard"], ["xsel", "-ib"], ["wl-copy"]):
-                    try:
-                        subprocess.run(cmd, input=str(out_digest).encode("utf-8"), stderr=subprocess.DEVNULL, timeout=2, check=True)
-                        break
-                    except Exception:
-                        pass
-                return 0
-            return subprocess.run([sys.executable, str(res_script), str(out_digest)], env={**os.environ, "RESURRECT_CWD": str(work_dir)}, check=False).returncode
-    return subprocess.run([sys.executable, str(res_script), *clean_args], env={**os.environ, "RESURRECT_CWD": str(Path.cwd())}, check=False).returncode
+    shield_proc = _start_shield_bg(port)
+    try:
+        if target and Path(target).is_file() and not Path(target).name.startswith("text_"):
+            urls = [
+                l.strip() for l in Path(target).read_text(encoding="utf-8", errors="ignore").splitlines()
+                if l.strip().startswith("http")
+            ]
+            if urls:
+                work_dir = Path.cwd()
+                raw_dir = work_dir / ".shakal_raw"
+                shutil.rmtree(raw_dir, ignore_errors=True)
+                raw_dir.mkdir(parents=True, exist_ok=True)
+                print(f"=== [SHAKAL-BATCH] Скачивание ссылок из {target}: {len(urls)} шт. ===")
+                env = {**os.environ, "RESURRECT_CWD": str(raw_dir)}
+                for idx, u in enumerate(urls, 1):
+                    print(f"[{idx}/{len(urls)}] Скачивание треда...")
+                    subprocess.run([sys.executable, str(res_script), u, "--save"], env=env, check=False)
+                out_digest = work_dir / "shakal_digest.md"
+                compress_directory(raw_dir, out_digest, budget_kb=budget_kb)
+                shutil.rmtree(raw_dir, ignore_errors=True)
+                if save_only:
+                    for cmd in (["xclip", "-selection", "clipboard"], ["xsel", "-ib"], ["wl-copy"]):
+                        try:
+                            subprocess.run(cmd, input=str(out_digest).encode("utf-8"), stderr=subprocess.DEVNULL, timeout=2, check=True)
+                            break
+                        except Exception:
+                            pass
+                    return 0
+                return subprocess.run([sys.executable, str(res_script), str(out_digest)], env={**os.environ, "RESURRECT_CWD": str(work_dir)}, check=False).returncode
+        return subprocess.run([sys.executable, str(res_script), *clean_args], env={**os.environ, "RESURRECT_CWD": str(Path.cwd())}, check=False).returncode
+    finally:
+        if shield_proc is not None:
+            shield_proc.terminate()
+            try:
+                shield_proc.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                shield_proc.kill()
 
 def print_help() -> None:
     print(
