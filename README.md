@@ -2,6 +2,8 @@
   <img src="logo.jpg" alt="Shakal — AI Mode Tools" width="320">
 </p>
 
+**English** | [Русский](README.ru.md)
+
 **Author Mirrors:** [GitHub (`@pigeondoves`)](https://github.com/pigeondoves) · [Gitee (`@dimpablo`)](https://gitee.com/dimpablo) · [Hugging Face (`@dimpablo`)](https://huggingface.co/dimpablo)
 
 # Shakal — AI Mode Tools
