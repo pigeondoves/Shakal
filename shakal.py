@@ -260,6 +260,7 @@ def run_resurrect_mode(args: list[str]) -> int:
     import time
     res_script = PKG_DIR / "resurrection.py"
     save_only = any(a in ("-save", "--save") for a in args)
+    do_shakal = any(a in ("-shakal", "--shakal") for a in args)
     budget_kb, port, clean_args, i = 150, 8899, [], 0
     while i < len(args):
         if args[i] == "--budget-kb" and i + 1 < len(args):
@@ -270,7 +271,8 @@ def run_resurrect_mode(args: list[str]) -> int:
             port = int(args[i + 1])
             i += 2
             continue
-        clean_args.append(args[i])
+        if args[i] not in ("-shakal", "--shakal"):
+            clean_args.append(args[i])
         i += 1
     pos = [a for a in clean_args if not a.startswith("-")]
     if len(pos) > 1 and pos[0].startswith("http"):
@@ -281,21 +283,43 @@ def run_resurrect_mode(args: list[str]) -> int:
     t_start = time.time()
     shield_proc = _start_shield_bg(port)
     try:
-        if target and Path(target).is_file() and not Path(target).name.startswith("text_"):
+        if target and Path(target).is_file() and not Path(target).name.startswith("text_") and Path(target).suffix.lower() != ".md":
             urls = [
                 l.strip() for l in Path(target).read_text(encoding="utf-8", errors="ignore").splitlines()
                 if l.strip().startswith("http")
             ]
             if urls:
                 work_dir = Path.cwd()
+                if not do_shakal:
+                    print(f"=== [RESURRECT-BATCH] Воскрешение ссылок из {target} без сжатия: {len(urls)} шт. ===")
+                    last_rc = 0
+                    for idx, u in enumerate(urls, 1):
+                        t_step = time.time()
+                        print(f"[{idx}/{len(urls)}] Воскрешение треда...")
+                        sub_args = [u] + (["--save"] if save_only else [])
+                        r = subprocess.run([sys.executable, str(res_script), *sub_args], env={**os.environ, "RESURRECT_CWD": str(work_dir)}, check=False)
+                        if r.returncode == 0 and not save_only:
+                            _open_url_browser(_latest_resurrected_url(t_step))
+                        elif r.returncode != 0:
+                            last_rc = r.returncode
+                            print(f"[warn] Ссылка #{idx} завершилась с кодом {r.returncode}", file=sys.stderr)
+                    return last_rc
                 raw_dir = work_dir / ".shakal_raw"
                 shutil.rmtree(raw_dir, ignore_errors=True)
                 raw_dir.mkdir(parents=True, exist_ok=True)
-                print(f"=== [SHAKAL-BATCH] Скачивание ссылок из {target}: {len(urls)} шт. ===")
+                print(f"=== [SHAKAL-BATCH] Скачивание и сжатие ссылок из {target}: {len(urls)} шт. ===")
                 env = {**os.environ, "RESURRECT_CWD": str(raw_dir)}
+                ok_count = 0
                 for idx, u in enumerate(urls, 1):
                     print(f"[{idx}/{len(urls)}] Скачивание треда...")
-                    subprocess.run([sys.executable, str(res_script), u, "--save"], env=env, check=False)
+                    r = subprocess.run([sys.executable, str(res_script), u, "--save"], env=env, check=False)
+                    if r.returncode == 0:
+                        ok_count += 1
+                    else:
+                        print(f"[warn] Ссылка #{idx} завершилась с кодом {r.returncode}", file=sys.stderr)
+                if ok_count == 0:
+                    print("[err] Ни один тред не был скачан, сжатие отменено.", file=sys.stderr)
+                    return 1
                 out_digest = work_dir / "shakal_digest.md"
                 compress_directory(raw_dir, out_digest, budget_kb=budget_kb)
                 shutil.rmtree(raw_dir, ignore_errors=True)
@@ -329,7 +353,7 @@ def print_help() -> None:
         "Использование:\n"
         "  shakal <папка> [-o out.md] [--budget-kb 150]   Сжать все .md/.txt в единый дайджест\n"
         "  shakal -login                                   Открыть окно браузера для входа в аккаунт Google\n"
-        "  shakal -resurrect [url | project.txt] [--save]  Воскресить тред или скачать и сжать список ссылок\n"
+        "  shakal -resurrect [url | link.txt] [--shakal] [--save]  Воскресить тред (с --shakal: сжать список ссылок)\n"
         "  shakal -measure [--min-kb 32 --max-kb 512]      Замерить пороги контекста (RULER + NoLiMa)\n"
         "  shakal -help                                    Показать эту справку"
     )

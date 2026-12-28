@@ -1531,7 +1531,7 @@ def cli_main() -> int:
     profile = str(Path.home() / '.camoufox_profile')
     root = Path(__file__).resolve().parent.parent
     probe_out = Path(__file__).resolve().parent / 'probe_out'
-    if Path(src).is_file() and Path(src).name.startswith('text_'):
+    if Path(src).is_file() and (Path(src).name.startswith('text_') or Path(src).suffix.lower() == '.md'):
         txt_path = Path(src).resolve()
     else:
         tmp_link = None
@@ -1542,7 +1542,7 @@ def cli_main() -> int:
         else:
             link_arg = src
         t_probe_start = time.time() - 1.0
-        sys.argv = ['probe_thread.py', link_arg, '--allow-heavy', '--max-tree-mb', '4000', '--min-free-mb', '50', '--max-ramp-mb', '1500', '--wait', '20', '--scroll', '10', '--timeout', '120', '--profile', profile]
+        sys.argv = ['probe_thread.py', link_arg, '--out', str(probe_out), '--allow-heavy', '--max-tree-mb', '4000', '--min-free-mb', '50', '--max-ramp-mb', '1500', '--wait', '20', '--scroll', '10', '--timeout', '120', '--profile', profile]
         rc = probe_main()
         if tmp_link and tmp_link.exists():
             tmp_link.unlink()
