@@ -1,5 +1,7 @@
 ---
-license: mit
+license: other
+license_name: bsl-1.1
+license_link: LICENSE
 tags:
   - cli
   - context-compression
@@ -68,3 +70,11 @@ shakal -measure --min-kb 32 --max-kb 512 --step-kb 32
 3. **Cascade 3 — C++ Fuzzy Deduplication (`RapidFuzz`):** Merges repeated code snippets and duplicated pastes across episodes (*LongCodeZip*, DOI: `10.48550/arXiv.2510.00446`).
 4. **Cascade 4 — Episodic Packing (`TF-IDF` + `numpy`):** Ranks blocks by information density and session recency (*Recursive Dialogue Memory*, DOI: `10.48550/arXiv.2308.15022`) within budget to avoid *Lost in the Middle* (`10.1162/tacl_a_00638`).
 5. **OOM Guard (`resurrection.py`) & Spectrometer (`measurement.py`):** Auto-managed local TLS MITM proxy (`ShieldProxy`) and `/proc/<pid>/smaps_rollup` PSS watchdog (`MemoryGuard`), paired with horizon calibration (*RULER*, `10.48550/arXiv.2404.06654`; *NoLiMa*, `10.48550/arXiv.2502.05167`).
+
+## License & Contact
+
+Licensed under **Business Source License 1.1 (`BUSL-1.1`)**, changing to **Apache-2.0** on `2030-12-27` (see `LICENSE`).
+Contributing, collaboration, or commercial licensing:
+
+- **Telegram:** [@pigeondoves](https://t.me/pigeondoves)
+- **Email:** [dimpablo@yandex.ru](mailto:dimpablo@yandex.ru)
