@@ -4,7 +4,7 @@
 
 [English](README.md) | **Русский**
 
-**Официальные зеркала автора:** [GitHub (`@pigeondoves`)](https://github.com/pigeondoves) · [Gitee (`@dimpablo`)](https://gitee.com/dimpablo) · [Hugging Face (`@dimpablo`)](https://huggingface.co/dimpablo)
+**Официальные зеркала репозитория:** [GitHub (`pigeondoves/Shakal`)](https://github.com/pigeondoves/Shakal) · [Gitee (`dimpablo/Shakal`)](https://gitee.com) · [Hugging Face (`dimpablo/Shakal`)](https://huggingface.co)
 
 # Shakal — AI Mode Tools
 
@@ -31,7 +31,7 @@
 ```bash
 git clone https://github.com/pigeondoves/Shakal.git
 cd Shakal
-pip install -e .
+pip install --break-system-packages -e .
 ```
 
 ## Быстрый старт и режимы CLI
@@ -44,7 +44,8 @@ shakal -login
 shakal ../chat_stories --budget-kb 150
 
 # 2. Скачать в цикле список ссылок из project.txt (по одной на строку) и сжать в ./shakal_digest.md
-shakal -resurrect --save project.txt --budget-kb 150
+shakal -resurrect link.txt  # без сжатия
+shakal -resurrect project.txt --shakal [--save] --budget-kb 150
 
 # 3. Воскресить один тяжёлый тред (по URL, файлу или из буфера обмена) в новую сессию,
 #    скопировать ссылку нового треда в буфер и открыть её через xdg-open (или браузер)

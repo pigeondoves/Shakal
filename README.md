@@ -15,7 +15,7 @@ tags:
 
 **English** | [Русский](README.ru.md)
 
-**Official Mirrors:** [GitHub (`@pigeondoves`)](https://github.com/pigeondoves) · [Gitee (`@dimpablo`)](https://gitee.com/dimpablo) · [Hugging Face (`@dimpablo`)](https://huggingface.co/dimpablo)
+**Official Mirrors:** [GitHub (`pigeondoves/Shakal`)](https://github.com/pigeondoves/Shakal) · [Gitee (`dimpablo/Shakal`)](https://gitee.com) · [Hugging Face (`dimpablo/Shakal`)](https://huggingface.co)
 
 # Shakal — AI Mode Tools
 
@@ -38,7 +38,7 @@ Measured across 8 multi-turn development sessions (`chat_stories/`, **5.86 MB** 
 ```bash
 git clone https://github.com/pigeondoves/Shakal.git
 cd Shakal
-pip install -e .
+pip install --break-system-packages -e .
 ```
 
 ## CLI Usage
@@ -51,7 +51,8 @@ shakal -login
 shakal ../chat_stories --budget-kb 150
 
 # 2. Archive & compress a multi-thread project list (one URL per line) within a target KB budget
-shakal -resurrect --save project.txt --budget-kb 150
+shakal -resurrect link.txt  # without compression
+shakal -resurrect project.txt --shakal [--save] --budget-kb 150
 
 # 3. Carry over a single heavy thread (from URL, file, or clipboard) into a fresh session,
 #    copy the new thread URL to clipboard, and open it via xdg-open (or browser fallback)
